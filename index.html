@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AIトークン数カウンター＆API料金計算ツール（無料・完全ローカル）| Simple Automation Lab</title>
+  <meta name="description" content="ChatGPT (GPT-4o) / Claude / Gemini のトークン数・文字数・API利用料金をリアルタイム計算。日本語・英語対応、余分な改行の圧縮によるトークン節約機能付き。完全ブラウザ内処理・無料・登録不要。" />
+  <meta property="og:title" content="AI Token Counter & API Cost Estimator — Free & 100% Local" />
+  <meta property="og:description" content="Estimate GPT-4o, Claude, and Gemini tokens, context window usage, and API costs instantly in your browser. Zero data sent to any server." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://blaugrana0413-cmd.github.io/ai-token-counter/" />
+  <link rel="canonical" href="https://blaugrana0413-cmd.github.io/ai-token-counter/" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "AIトークン数カウンター (AI Token Counter & Cost Estimator)",
+    "url": "https://blaugrana0413-cmd.github.io/ai-token-counter/",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "JPY" },
+    "description": "100% client-side AI token counter and API cost estimator for GPT-4o, Claude, and Gemini (Japanese & English)."
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --border: #e2e8f0;
+      --accent: #1a73e8;
+      --accent-dark: #1557b0;
+      --accent-soft: #eff6ff;
+      --green-bg: #dcfce7;
+      --green-text: #166534;
+      --purple-bg: #f3e8ff;
+      --purple-text: #6b21a8;
+      --radius: 16px;
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    header {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .nav-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 13px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-weight: 800;
+      font-size: 15px;
+      color: var(--text);
+    }
+    .brand:hover { text-decoration: none; }
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .nav-link { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+    .nav-link:hover { color: var(--accent); text-decoration: none; }
+    .lang-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .lang-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+
+    main {
+      max-width: 1040px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 36px 24px 68px;
+      flex: 1;
+    }
+
+    .hero { margin-bottom: 24px; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .badge {
+      display: inline-block;
+      background: var(--green-bg);
+      color: var(--green-text);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+    .badge-blue { background: var(--accent-soft); color: var(--accent-dark); }
+    h1 {
+      font-size: clamp(24px, 3.8vw, 34px);
+      letter-spacing: -0.025em;
+      line-height: 1.25;
+      margin-bottom: 10px;
+    }
+    .hero p { font-size: 15px; color: var(--text-muted); max-width: 740px; }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .kpi.highlight {
+      background: var(--accent-soft);
+      border-color: #bfdbfe;
+    }
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-subtle);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .kpi-val {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--text);
+      margin-top: 2px;
+      line-height: 1.2;
+    }
+    .kpi.highlight .kpi-val { color: var(--accent-dark); }
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--text-subtle);
+      margin-top: 2px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-dark); }
+    .btn-outline { background: #fff; color: var(--text); border-color: var(--border); }
+    .btn-outline:hover { background: #f1f5f9; }
+    .btn-soft { background: var(--accent-soft); color: var(--accent-dark); }
+    .btn-soft:hover { background: #dbeafe; }
+
+    textarea {
+      width: 100%;
+      min-height: 230px;
+      padding: 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Hiragino Kaku Gothic ProN", sans-serif;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--text);
+      resize: vertical;
+      background: #fff;
+      transition: border-color 0.15s;
+    }
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.12);
+    }
+
+    .drop-hint {
+      font-size: 12px;
+      color: var(--text-subtle);
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .toast {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--green-text);
+      background: var(--green-bg);
+      padding: 4px 10px;
+      border-radius: 8px;
+      display: none;
+    }
+    .toast.show { display: inline-block; }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .section-head h2 { font-size: 18px; font-weight: 800; }
+
+    .cost-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 13px;
+    }
+    .cost-controls label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .cost-controls input[type="number"] {
+      width: 96px;
+      padding: 6px 9px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      background: #fff;
+    }
+    th, td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+    th {
+      background: #f1f5f9;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    tr:last-child td { border-bottom: none; }
+    .model-name { font-weight: 800; color: var(--text); }
+    .provider-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: var(--text-muted);
+      margin-left: 6px;
+    }
+    .bar-bg {
+      width: 110px;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.2s;
+    }
+    .bar-fill.warn { background: #f59e0b; }
+    .bar-fill.over { background: #dc2626; }
+    .note-small {
+      font-size: 12px;
+      color: var(--text-subtle);
+      margin-top: 10px;
+    }
+
+    .bridge-card {
+      background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);
+      border: 1px solid #dbeafe;
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+    .bridge-card h2 { font-size: 17px; font-weight: 800; margin-bottom: 6px; }
+    .bridge-card > p { font-size: 14px; color: var(--text-muted); margin-bottom: 16px; }
+    .bridge-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+    }
+    .bridge-item {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .bridge-item strong { font-size: 14px; color: var(--text); }
+    .bridge-item span { font-size: 12.5px; color: var(--text-muted); flex: 1; }
+    .bridge-item a { font-size: 13px; font-weight: 700; margin-top: 4px; }
+
+    .faq h2 { font-size: 18px; font-weight: 800; margin-bottom: 14px; }
+    .faq details {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 10px;
+    }
+    .faq summary { font-weight: 700; font-size: 14px; cursor: pointer; }
+    .faq p { font-size: 13.5px; color: var(--text-muted); margin-top: 8px; }
+
+    footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 22px 24px;
+      font-size: 13px;
+      color: var(--text-subtle);
+    }
+    .footer-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .footer-links { display: flex; gap: 16px; flex-wrap: wrap; }
+    .footer-links a { color: var(--text-subtle); }
+
+    [data-lang="en"] { display: none; }
+    body.en [data-lang="ja"] { display: none; }
+    body.en [data-lang="en"] { display: revert; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-inner">
+      <a href="/automation/" class="brand">Simple Automation Lab</a>
+      <div class="nav-right">
+        <a href="/automation/" class="nav-link">
+          <span data-lang="ja">ツール一覧</span>
+          <span data-lang="en">All Tools</span>
+        </a>
+        <a href="/csv-fixer/" class="nav-link">
+          <span data-lang="ja">CSV文字化け修正</span>
+          <span data-lang="en">CSV Fixer</span>
+        </a>
+        <a href="/" class="nav-link">Co Creation Lab</a>
+        <button id="langToggle" class="lang-btn" type="button">EN / 日本語</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="badge-row">
+        <span class="badge">100% LOCAL &bull; ZERO DATA SENT</span>
+        <span class="badge badge-blue">
+          <span data-lang="ja">GPT / Claude / Gemini 対応</span>
+          <span data-lang="en">GPT / Claude / Gemini Ready</span>
+        </span>
+      </div>
+      <h1>
+        <span data-lang="ja">AIトークン数カウンター＆API料金計算</span>
+        <span data-lang="en">AI Token Counter &amp; API Cost Estimator</span>
+      </h1>
+      <p>
+        <span data-lang="ja">プロンプトや記事を貼り付けるだけで、<strong>GPT-4o / Claude / Gemini の推定トークン数・文字数・コンテキスト占有率・APIコスト</strong>をリアルタイム表示。完全ブラウザ内動作のため、社内文書や機密プロンプトも安心して計測できます。</span>
+        <span data-lang="en">Paste any prompt, article, or code to instantly estimate tokens, context window usage, and API costs across GPT-4o, Claude, and Gemini. Runs 100% locally in your browser — nothing is ever sent to a server.</span>
+      </p>
+    </section>
+
+    <section class="panel">
+      <div class="kpi-grid">
+        <div class="kpi highlight">
+          <div class="kpi-label"><span data-lang="ja">推定トークン数 (標準)</span><span data-lang="en">Est. Tokens (GPT-4o)</span></div>
+          <div id="kpiTokens" class="kpi-val">0</div>
+          <div id="kpiRange" class="kpi-sub">Claude/Gemini: 0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label"><span data-lang="ja">文字数（空白込み）</span><span data-lang="en">Characters</span></div>
+          <div id="kpiChars" class="kpi-val">0</div>
+          <div id="kpiCharsNoSpace" class="kpi-sub">空白除き: 0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label"><span data-lang="ja">単語数 / 行数</span><span data-lang="en">Words / Lines</span></div>
+          <div id="kpiWords" class="kpi-val">0</div>
+          <div id="kpiLines" class="kpi-sub">0 lines</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label"><span data-lang="ja">日本語比率 / サイズ</span><span data-lang="en">CJK Ratio / Size</span></div>
+          <div id="kpiCjk" class="kpi-val">0%</div>
+          <div id="kpiBytes" class="kpi-sub">0 B (UTF-8)</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="btn-group">
+          <button id="sampleJaBtn" class="btn btn-soft" type="button">
+            <span data-lang="ja">サンプル日本語プロンプト</span>
+            <span data-lang="en">JP Sample</span>
+          </button>
+          <button id="sampleEnBtn" class="btn btn-soft" type="button">
+            <span data-lang="ja">英語サンプル</span>
+            <span data-lang="en">EN Sample</span>
+          </button>
+          <button id="trimBtn" class="btn btn-outline" type="button">
+            <span data-lang="ja">✨ 余分な空白・改行を圧縮</span>
+            <span data-lang="en">✨ Trim Whitespace</span>
+          </button>
+        </div>
+        <div class="btn-group">
+          <button id="copyBtn" class="btn btn-outline" type="button">
+            <span data-lang="ja">📋 コピー</span>
+            <span data-lang="en">📋 Copy</span>
+          </button>
+          <button id="clearBtn" class="btn btn-outline" type="button">
+            <span data-lang="ja">クリア</span>
+            <span data-lang="en">Clear</span>
+          </button>
+        </div>
+      </div>
+
+      <textarea id="inputText" placeholder="ここにプロンプト、Web記事、コードなどを貼り付けるか、.txt / .md ファイルをドラッグ＆ドロップしてください...&#10;Paste your prompt, article, or code here (or drag & drop a .txt / .md file)..."></textarea>
+
+      <div class="drop-hint">
+        <span>
+          <span data-lang="ja">💡 .txt / .md / .json / .csv ファイルをテキスト欄へ直接ドロップしても計測できます。</span>
+          <span data-lang="en">💡 Tip: You can also drag &amp; drop a .txt, .md, .json, or .csv file directly into the box.</span>
+        </span>
+        <span id="toast" class="toast"></span>
+      </div>
+    </section>
+
+    <!-- Model Comparison & Cost Table -->
+    <section class="panel">
+      <div class="section-head">
+        <h2>
+          <span data-lang="ja">主要AIモデル別 トークン数・API料金シミュレーション</span>
+          <span data-lang="en">Model Comparison &amp; API Cost Simulation</span>
+        </h2>
+      </div>
+
+      <div class="cost-controls">
+        <label>
+          <span data-lang="ja">想定出力トークン数：</span>
+          <span data-lang="en">Est. Output Tokens:</span>
+          <input id="outputTokens" type="number" min="0" step="100" value="500" />
+        </label>
+        <label>
+          <span data-lang="ja">リクエスト回数：</span>
+          <span data-lang="en">Requests:</span>
+          <input id="reqCount" type="number" min="1" step="1" value="1" />
+        </label>
+        <label>
+          <span data-lang="ja">為替レート（円 / $1）：</span>
+          <span data-lang="en">JPY / USD:</span>
+          <input id="fxRate" type="number" min="50" step="1" value="150" />
+        </label>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th><span data-lang="ja">推定入力トークン</span><span data-lang="en">Est. Input Tokens</span></th>
+              <th><span data-lang="ja">コンテキスト使用率</span><span data-lang="en">Context Usage</span></th>
+              <th><span data-lang="ja">推定コスト (USD)</span><span data-lang="en">Est. Cost (USD)</span></th>
+              <th><span data-lang="ja">推定コスト (円)</span><span data-lang="en">Est. Cost (JPY)</span></th>
+            </tr>
+          </thead>
+          <tbody id="modelTableBody"></tbody>
+        </table>
+      </div>
+      <p class="note-small">
+        <span data-lang="ja">※トークン数は各社トークナイザ（BPE/SentencePiece）の日本語・英語・コード特性に基づいた高精度な推定値です。API単価は標準的な参考レート（1Mトークンあたり）で算出しています。</span>
+        <span data-lang="en">* Token counts are fast local approximations calibrated for English, Japanese/CJK, and code. API costs use standard reference per-1M-token rates.</span>
+      </p>
+    </section>
+
+    <!-- Product Bridge: PromptClip -->
+    <section class="bridge-card">
+      <h2>
+        <span data-lang="ja">Web記事をAIに貼るとトークンが膨らんでいませんか？</span>
+        <span data-lang="en">Stop wasting tokens on messy web copy-paste</span>
+      </h2>
+      <p>
+        <span data-lang="ja">Webページをそのままコピーすると、ナビゲーションや広告のゴミが混ざってトークン数とAPI料金が無駄に増えます。<strong>PromptClip</strong> なら本文だけを綺麗なMarkdownへ1クリック抽出し、AIへの入力を最小化できます。</span>
+        <span data-lang="en">Copying raw web pages drags menus, sidebars, and ads into your prompt. <strong>PromptClip</strong> extracts clean, noise-free Markdown with your favorite prompt template in one click.</span>
+      </p>
+      <div class="bridge-grid">
+        <div class="bridge-item">
+          <strong>PromptClip（Chrome拡張・無料 / Pro $9）</strong>
+          <span>
+            <span data-lang="ja">Web記事をノイズ除去したMarkdownへ1クリック変換。ChatGPT / Claude / Gemini 用の定型プロンプト付きでそのまま貼り付け可能。</span>
+            <span data-lang="en">1-click clean Markdown web clipper with custom prompt templates for ChatGPT, Claude, and Gemini. 100% local.</span>
+          </span>
+          <a href="https://chromewebstore.google.com/detail/giolbdgjofkklhggmkkegjfgegoghpkh" target="_blank" rel="noopener">
+            <span data-lang="ja">Chromeウェブストアで見る（無料）&rarr;</span>
+            <span data-lang="en">Get PromptClip Free on Chrome Web Store &rarr;</span>
+          </a>
+        </div>
+        <div class="bridge-item">
+          <strong>TableSnap（Chrome拡張・無料 / Pro $9）</strong>
+          <span>
+            <span data-lang="ja">Web上のHTMLテーブルを崩さずMarkdown・CSV・TSVへ1クリック変換。AIに表データを渡すときにも最適。</span>
+            <span data-lang="en">Copy any HTML table on the web as clean Markdown or CSV for AI prompts and spreadsheets.</span>
+          </span>
+          <a href="https://chromewebstore.google.com/detail/cbkkgijedlfndddhkobichlaieifooak" target="_blank" rel="noopener">
+            <span data-lang="ja">Chromeウェブストアで見る（無料）&rarr;</span>
+            <span data-lang="en">Get TableSnap Free &rarr;</span>
+          </a>
+        </div>
+        <div class="bridge-item">
+          <strong>Simple Automation Lab</strong>
+          <span>
+            <span data-lang="ja">CSV文字化け修正ツールやGoogle Workspace業務自動化GASキットなど、他の無料・時短ツール一覧はこちら。</span>
+            <span data-lang="en">Browse all free browser utilities, Chrome extensions, and Google Workspace automation kits.</span>
+          </span>
+          <a href="/automation/">
+            <span data-lang="ja">すべてのツールを見る &rarr;</span>
+            <span data-lang="en">Browse All Tools &rarr;</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="faq">
+      <h2>
+        <span data-lang="ja">よくある質問（FAQ）</span>
+        <span data-lang="en">Frequently Asked Questions</span>
+      </h2>
+      <details open>
+        <summary>
+          <span data-lang="ja">Q. 入力したプロンプトや文章は外部サーバーに送信されますか？</span>
+          <span data-lang="en">Q. Is my prompt text sent to any external server?</span>
+        </summary>
+        <p>
+          <span data-lang="ja">いいえ、一切送信されません。すべての計算はお使いのブラウザ内（JavaScript）だけで完結します。</span>
+          <span data-lang="en">No. All token and cost calculations run 100% locally in your browser using JavaScript.</span>
+        </p>
+      </details>
+      <details>
+        <summary>
+          <span data-lang="ja">Q. 日本語はなぜ英語よりトークン数が多くなるのですか？</span>
+          <span data-lang="en">Q. Why does Japanese use more tokens per character than English?</span>
+        </summary>
+        <p>
+          <span data-lang="ja">英語は1単語（約4文字）で1トークン程度にまとまりますが、日本語のひらがな・カタカナ・漢字は1文字あたり約1〜1.5トークン（モデルによってはそれ以上）に分割されるためです。</span>
+          <span data-lang="en">English words average around 4 characters per token, whereas Japanese kana and kanji often map to 1–1.5 tokens per character depending on the model's tokenizer.</span>
+        </p>
+      </details>
+      <details>
+        <summary>
+          <span data-lang="ja">Q. トークン数を節約するコツはありますか？</span>
+          <span data-lang="en">Q. How can I reduce prompt token usage?</span>
+        </summary>
+        <p>
+          <span data-lang="ja">余分な空行・連続スペースの削除（「余分な空白・改行を圧縮」ボタン）、HTMLタグやメニュー文字列の除去（PromptClipのようなMarkdownクリッパー活用）、表データの簡潔なMarkdown化が効果的です。</span>
+          <span data-lang="en">Trim redundant whitespace, strip HTML boilerplate (e.g., with PromptClip), and pass concise Markdown tables instead of raw web copy-paste.</span>
+        </p>
+      </details>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <span>&copy; 2026 Simple Automation Lab &bull; Co Creation Lab</span>
+      <div class="footer-links">
+        <a href="/automation/">Simple Automation Lab</a>
+        <a href="/csv-fixer/">CSV Encoding Fixer</a>
+        <a href="/">Co Creation Lab</a>
+        <a href="/privacy-policy/">Privacy Policy</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      // Language toggle
+      const savedLang = localStorage.getItem("ccl_lang");
+      const defaultEn = savedLang ? savedLang === "en" : !(navigator.language || "").toLowerCase().startsWith("ja");
+      if (defaultEn) document.body.classList.add("en");
+      document.getElementById("langToggle").addEventListener("click", function () {
+        const isEn = document.body.classList.toggle("en");
+        localStorage.setItem("ccl_lang", isEn ? "en" : "ja");
+      });
+
+      const MODELS = [
+        { name: "GPT-4o", provider: "OpenAI", ctx: 128000, inRate: 2.50, outRate: 10.00, jpFactor: 1.00 },
+        { name: "GPT-4o mini", provider: "OpenAI", ctx: 128000, inRate: 0.15, outRate: 0.60, jpFactor: 1.00 },
+        { name: "Claude 3.7 Sonnet", provider: "Anthropic", ctx: 200000, inRate: 3.00, outRate: 15.00, jpFactor: 1.18 },
+        { name: "Claude 3.5 Haiku", provider: "Anthropic", ctx: 200000, inRate: 0.80, outRate: 4.00, jpFactor: 1.18 },
+        { name: "Gemini 2.5 Pro", provider: "Google", ctx: 1000000, inRate: 1.25, outRate: 10.00, jpFactor: 0.92 },
+        { name: "Gemini 2.5 Flash", provider: "Google", ctx: 1000000, inRate: 0.15, outRate: 0.60, jpFactor: 0.92 }
+      ];
+
+      const inputText = document.getElementById("inputText");
+      const outputTokensEl = document.getElementById("outputTokens");
+      const reqCountEl = document.getElementById("reqCount");
+      const fxRateEl = document.getElementById("fxRate");
+      const kpiTokens = document.getElementById("kpiTokens");
+      const kpiRange = document.getElementById("kpiRange");
+      const kpiChars = document.getElementById("kpiChars");
+      const kpiCharsNoSpace = document.getElementById("kpiCharsNoSpace");
+      const kpiWords = document.getElementById("kpiWords");
+      const kpiLines = document.getElementById("kpiLines");
+      const kpiCjk = document.getElementById("kpiCjk");
+      const kpiBytes = document.getElementById("kpiBytes");
+      const modelTableBody = document.getElementById("modelTableBody");
+      const toastEl = document.getElementById("toast");
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2600);
+      }
+
+      // Calibrated local token estimator for mixed EN/JP/code
+      function analyzeText(text) {
+        if (!text) {
+          return { baseTokens: 0, jpTokensPart: 0, nonJpTokensPart: 0, chars: 0, charsNoSpace: 0, words: 0, lines: 0, cjkRatio: 0, bytes: 0 };
+        }
+        const chars = text.length;
+        const charsNoSpace = text.replace(/\s/g, "").length;
+        const lines = text.split(/\r\n|\r|\n/).length;
+        const bytes = new TextEncoder().encode(text).length;
+
+        let kanaCount = 0;
+        let kanjiCount = 0;
+        let otherNonAscii = 0;
+        let asciiBuf = "";
+
+        for (let i = 0; i < text.length; i++) {
+          const code = text.charCodeAt(i);
+          if (code < 0x80) {
+            asciiBuf += text[i];
+          } else if ((code >= 0x3040 && code <= 0x30ff) || (code >= 0xff65 && code <= 0xff9f)) {
+            kanaCount++;
+            asciiBuf += " ";
+          } else if ((code >= 0x4e00 && code <= 0x9fff) || (code >= 0x3400 && code <= 0x4dbf)) {
+            kanjiCount++;
+            asciiBuf += " ";
+          } else {
+            otherNonAscii++;
+            asciiBuf += " ";
+          }
+        }
+
+        // Split ASCII into word/number/symbol chunks
+        const asciiChunks = asciiBuf.match(/[A-Za-z]+|[0-9]+|[^\sA-Za-z0-9]/g) || [];
+        let asciiTokens = 0;
+        for (const chunk of asciiChunks) {
+          if (/^[A-Za-z]+$/.test(chunk)) {
+            asciiTokens += Math.max(1, Math.ceil(chunk.length / 4.2));
+          } else if (/^[0-9]+$/.test(chunk)) {
+            asciiTokens += Math.max(1, Math.ceil(chunk.length / 3));
+          } else {
+            asciiTokens += 0.85;
+          }
+        }
+        // Account for newlines
+        const newlineTokens = (text.match(/\n/g) || []).length * 0.5;
+
+        const jpTokensPart = kanaCount * 0.95 + kanjiCount * 1.35 + otherNonAscii * 1.1;
+        const nonJpTokensPart = asciiTokens + newlineTokens;
+        const baseTokens = Math.round(jpTokensPart + nonJpTokensPart);
+
+        const enWords = (asciiBuf.match(/[A-Za-z0-9_'-]+/g) || []).length;
+        const words = enWords + kanaCount + kanjiCount;
+        const cjkRatio = charsNoSpace > 0 ? Math.round(((kanaCount + kanjiCount) / charsNoSpace) * 100) : 0;
+
+        return { baseTokens, jpTokensPart, nonJpTokensPart, chars, charsNoSpace, words, lines, cjkRatio, bytes };
+      }
+
+      function formatUsd(val) {
+        if (val === 0) return "$0.0000";
+        if (val < 0.01) return "$" + val.toFixed(5);
+        return "$" + val.toFixed(4);
+      }
+
+      function formatJpy(val) {
+        if (val === 0) return "¥0.00";
+        if (val < 1) return "¥" + val.toFixed(3);
+        return "¥" + val.toLocaleString("ja-JP", { maximumFractionDigits: 2 });
+      }
+
+      function formatBytes(n) {
+        if (n < 1024) return n + " B";
+        if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+        return (n / (1024 * 1024)).toFixed(2) + " MB";
+      }
+
+      function update() {
+        const text = inputText.value;
+        const a = analyzeText(text);
+        const outTok = Math.max(0, Number(outputTokensEl.value) || 0);
+        const reqs = Math.max(1, Number(reqCountEl.value) || 1);
+        const fx = Math.max(1, Number(fxRateEl.value) || 150);
+
+        const claudeTok = Math.round(a.jpTokensPart * 1.18 + a.nonJpTokensPart);
+        const geminiTok = Math.round(a.jpTokensPart * 0.92 + a.nonJpTokensPart);
+
+        kpiTokens.textContent = a.baseTokens.toLocaleString();
+        kpiRange.textContent = `Claude: ~${claudeTok.toLocaleString()} / Gemini: ~${geminiTok.toLocaleString()}`;
+        kpiChars.textContent = a.chars.toLocaleString();
+        kpiCharsNoSpace.textContent = (document.body.classList.contains("en") ? "No spaces: " : "空白除き: ") + a.charsNoSpace.toLocaleString();
+        kpiWords.textContent = a.words.toLocaleString();
+        kpiLines.textContent = `${a.lines.toLocaleString()} lines`;
+        kpiCjk.textContent = `${a.cjkRatio}%`;
+        kpiBytes.textContent = `${formatBytes(a.bytes)} (UTF-8)`;
+
+        modelTableBody.innerHTML = "";
+        for (const m of MODELS) {
+          const estIn = Math.round(a.jpTokensPart * m.jpFactor + a.nonJpTokensPart);
+          const pct = Math.min(100, (estIn / m.ctx) * 100);
+          const barClass = pct >= 95 ? "over" : pct >= 70 ? "warn" : "";
+          const usd = ((estIn / 1e6) * m.inRate + (outTok / 1e6) * m.outRate) * reqs;
+          const jpy = usd * fx;
+
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><span class="model-name">${m.name}</span><span class="provider-tag">${m.provider}</span></td>
+            <td><strong>${estIn.toLocaleString()}</strong></td>
+            <td>
+              <span class="bar-bg"><span class="bar-fill ${barClass}" style="width:${Math.max(pct, estIn > 0 ? 1 : 0).toFixed(1)}%"></span></span>
+              <span>${pct.toFixed(2)}% / ${(m.ctx / 1000).toLocaleString()}K</span>
+            </td>
+            <td>${formatUsd(usd)}</td>
+            <td>${formatJpy(jpy)}</td>
+          `;
+          modelTableBody.appendChild(tr);
+        }
+      }
+
+      inputText.addEventListener("input", update);
+      outputTokensEl.addEventListener("input", update);
+      reqCountEl.addEventListener("input", update);
+      fxRateEl.addEventListener("input", update);
+
+      // Drag & drop text file onto textarea
+      inputText.addEventListener("dragover", (e) => e.preventDefault());
+      inputText.addEventListener("drop", async (e) => {
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          e.preventDefault();
+          const file = e.dataTransfer.files[0];
+          inputText.value = await file.text();
+          update();
+          showToast(`Loaded: ${file.name}`);
+        }
+      });
+
+      document.getElementById("sampleJaBtn").addEventListener("click", () => {
+        inputText.value = `あなたは優秀な業務自動化コンサルタントです。\n以下の議事録メモを読み、3つのセクションで整理してください。\n\n1. 決定事項（箇条書き）\n2. 次回までのアクションアイテム（担当者・期限つき）\n3. 未解決の課題・リスク\n\n---\n【議事録メモ】\n・来月から請求書発行をGoogleフォーム＋GASで自動化する方針で合意。\n・顧客名簿のCSV文字化け対策として、UTF-8（BOM付き）を標準フォーマットとする。\n・担当：山田（来週金曜までにテスト完了）`;
+        update();
+      });
+
+      document.getElementById("sampleEnBtn").addEventListener("click", () => {
+        inputText.value = `You are a senior product engineer. Summarize the following technical specification into:\n1. Key architectural decisions\n2. Potential edge cases & risks\n3. A prioritized implementation checklist\n\nKeep the response concise, actionable, and formatted in clean GitHub-flavored Markdown.`;
+        update();
+      });
+
+      document.getElementById("trimBtn").addEventListener("click", () => {
+        const before = analyzeText(inputText.value).baseTokens;
+        const cleaned = inputText.value
+          .replace(/[ \t]+/g, " ")
+          .replace(/[ \t]+\n/g, "\n")
+          .replace(/\n{3,}/g, "\n\n")
+          .trim();
+        inputText.value = cleaned;
+        update();
+        const after = analyzeText(cleaned).baseTokens;
+        const saved = Math.max(0, before - after);
+        showToast(document.body.classList.contains("en")
+          ? `Trimmed! Saved ~${saved} tokens`
+          : `圧縮完了！約 ${saved} トークン節約しました`);
+      });
+
+      document.getElementById("copyBtn").addEventListener("click", async () => {
+        if (!inputText.value) return;
+        try {
+          await navigator.clipboard.writeText(inputText.value);
+          showToast(document.body.classList.contains("en") ? "Copied!" : "コピーしました！");
+        } catch (_) {}
+      });
+
+      document.getElementById("clearBtn").addEventListener("click", () => {
+        inputText.value = "";
+        update();
+      });
+
+      update();
+    })();
+  </script>
+</body>
+</html>
